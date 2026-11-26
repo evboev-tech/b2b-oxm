@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ООО «Охотоморье» — Закрытый B2B-портал заказов</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        :root {
+            --primary: #0f3d5e;
+            --primary-light: #1a5680;
+            --accent: #c9302c;
+            --accent-hover: #a82320;
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --border: #d9e2ec;
+            --text: #102a43;
+            --muted: #627d98;
+            --success: #1b6535;
+            --success-bg: #e3f9e5;
+            --warn: #8d2b0b;
+            --warn-bg: #ffeed9;
+            --promo-bg: #fff9eb;
+            --promo-border: #f6ad55;
+            --promo-badge: #dd6b20;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            line-height: 1.45;
+        }
+
+        /* Уведомления (вместо alert) */
+        #toastMessage {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--primary);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 20000;
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Экран авторизации */
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #09273d 0%, #164e78 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+        .login-box {
+            background: var(--card);
+            width: 100%;
+            max-width: 460px;
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+        }
+        .login-logo {
+            display: inline-block;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            margin-bottom: 14px;
+        }
+        .login-box h2 {
+            margin: 0 0 8px;
+            font-size: 22px;
+            color: var(--primary);
+        }
+        .login-box p {
+            margin: 0 0 20px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+        .form-group select, .form-group input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+        .form-group select:focus, .form-group input:focus { border-color: var(--primary); }
+        .btn-login {
+            width: 100%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 13px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-login:hover { background: var(--accent-hover); }
+        .login-error {
+            background: #ffe3e3;
+            color: #9b1c1c;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 14px;
+            display: none;
+        }
+        .login-hint {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+        }
+        .quick-fill {
+            display: inline-block;
+            margin-top: 6px;
+            color: var(--primary);
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* Основной интерфейс */
+        #appContainer {
+            display: none;
+            max-width: 1420px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            background: var(--primary);
+            color: #fff;
+            padding: 18px 24px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        header h1 { margin: 0; font-size: 21px; }
+        header .sub { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .vat-switch {
+            background: rgba(255,255,255,0.14);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-header {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.35);
+            padding: 8px 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .btn-header:hover { background: rgba(255,255,255,0.32); }
+        .btn-header.active {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .btn-header.promo-sync-btn {
+            background: rgba(246, 173, 85, 0.25);
+            border-color: #f6ad55;
+            color: #fff;
+        }
+
+        /* Панель персональных акций и офферов */
+        #promoBannersWrap {
+            margin-bottom: 18px;
+            display: none;
+        }
+        .promo-banner-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 12px;
+        }
+        .promo-offer-card {
+            background: linear-gradient(135deg, #fffaf0 0%, #feebc8 100%);
+            border: 1px solid #f6ad55;
+            border-left: 5px solid #dd6b20;
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+            box-shadow: 0 2px 6px rgba(221, 107, 32, 0.08);
+        }
+        .promo-offer-card.client-offer {
+            background: linear-gradient(135deg, #ebf8ff 0%, #bee3f8 100%);
+            border-color: #63b3ed;
+            border-left-color: #2b6cb0;
+        }
+        .promo-offer-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .promo-offer-tag {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #dd6b20;
+            color: #fff;
+        }
+        .client-offer .promo-offer-tag { background: #2b6cb0; }
+        .promo-offer-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .promo-offer-desc {
+            font-size: 12.5px;
+            color: #2d3748;
+        }
+
+        /* Панель контрагента и бенефитов */
+        .partner-banner {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--primary);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 18px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+        }
+        .stat-item .label {
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .stat-item .val {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 3px;
+        }
+        .tier-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #e6f0fa;
+            color: var(--primary);
+        }
+        .tier-badge.upgraded {
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid #9ae6b4;
+        }
+
+        /* Панель управления фотографиями (режим редактора) */
+        #photoAdminBar {
+            display: none;
+            background: #fff8eb;
+            border: 1px solid #f6ad55;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .admin-info { font-size: 13.5px; color: #7b341e; }
+        .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-pdf-parse {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-pdf-parse:hover { background: var(--primary-light); }
+
+        /* Фильтры */
+        .controls {
+            background: var(--card);
+            padding: 14px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 18px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 1;
+            align-items: center;
+        }
+        .filters select, .filters input[type="text"] {
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .filters input[type="text"] { min-width: 240px; }
+        .promo-only-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 13px;
+            border-radius: 6px;
+            border: 1px solid var(--promo-border);
+            background: var(--promo-bg);
+            color: #9c4221;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+        }
+        .promo-only-toggle input { cursor: pointer; }
+
+        /* Сетка каталога и корзины */
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 1080px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        .table-wrap {
+            background: var(--card);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 11px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 13.5px;
+            vertical-align: middle;
+        }
+        th {
+            background: #f8fafc;
+            font-weight: 700;
+            color: var(--primary);
+            white-space: nowrap;
+        }
+        tr:hover td { background: #fbfdff; }
+
+        /* ПОДСВЕТКА АКЦИОННЫХ СТРОК В ПРАЙСЕ */
+        tr.promo-row td {
+            background-color: var(--promo-bg);
+            border-bottom-color: #fbd38d;
+        }
+        tr.promo-row:hover td {
+            background-color: #fef3c7;
+        }
+        tr.promo-row td:first-child {
+            box-shadow: inset 4px 0 0 var(--promo-badge);
+        }
+        .promo-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+        .promo-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: #feebc8;
+            color: #9c4221;
+            border: 1px solid #f6ad55;
+        }
+        .promo-pill.active-applied {
+            background: var(--success-bg);
+            color: var(--success);
+            border-color: #68d391;
+        }
+        .promo-pill.personal {
+            background: #bee3f8;
+            color: #2c5282;
+            border-color: #63b3ed;
+        }
+        .price-old {
+            text-decoration: line-through;
+            color: var(--muted);
+            font-size: 12px;
+            display: block;
+        }
+        .price-promo {
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 14.5px;
+        }
+        .price-hint-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #c05621;
+            background: #feebc8;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-top: 2px;
+        }
+
+        /* Ячейка с фото товара */
+        .prod-thumb-wrap {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .prod-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .prod-placeholder {
+            font-size: 22px;
+            opacity: 0.75;
+            user-select: none;
+        }
+        .thumb-edit-badge {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 61, 94, 0.78);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.15s;
+            padding: 2px;
+        }
+        body.edit-photos-mode .prod-thumb-wrap .thumb-edit-badge,
+        .prod-thumb-wrap:hover .thumb-edit-badge {
+            opacity: 1;
+        }
+
+        .cat-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            font-size: 11px;
+            border-radius: 4px;
+            background: #eef2f6;
+            color: #486581;
+            margin-top: 3px;
+        }
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .qty-input {
+            width: 64px;
+            padding: 6px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            text-align: center;
+            font-weight: 600;
+        }
+        .btn-box {
+            background: #eef3f7;
+            border: 1px solid #bcccdc;
+            border-radius: 5px;
+            padding: 5px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            cursor: pointer;
+        }
+        .btn-box:hover { background: #dce6f0; }
+        .box-status-mini {
+            font-size: 11px;
+            margin-top: 3px;
+            font-weight: 600;
+        }
+        .box-ok { color: var(--success); }
+        .box-warn { color: var(--warn); }
+
+        /* Боковая панель заказа */
+        .summary-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            position: sticky;
+            top: 16px;
+            box-shadow: 0 4px 12px rgba(16,42,67,0.06);
+        }
+        .summary-card h2 {
+            margin: 0 0 14px;
+            font-size: 18px;
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 8px;
+        }
+        .sum-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 9px;
+            font-size: 14px;
+        }
+        .bonus-list {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin: 12px 0;
+            font-size: 12.5px;
+        }
+        .bonus-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            color: var(--muted);
+        }
+        .bonus-item.active {
+            color: var(--success);
+            font-weight: 600;
+        }
+        .deposit-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+            font-size: 12.5px;
+            cursor: pointer;
+            color: var(--text);
+        }
+        .total-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--primary);
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+            margin-top: 10px;
+        }
+        .status-box {
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin: 14px 0;
+        }
+        .status-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #f7c99b; }
+        .status-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a3e4ab; }
+        .btn-order {
+            width: 100%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 13px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+        }
+        .btn-order:hover:not(:disabled) { background: var(--accent-hover); }
+        .btn-order:disabled { background: #bcccdc; cursor: not-allowed; }
+        .btn-email {
+            width: 100%;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+        }
+        .btn-email:hover:not(:disabled) { background: var(--primary-light); }
+        .btn-email:disabled { background: #bcccdc; cursor: not-allowed; }
+        .btn-clear {
+            width: 100%;
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 8px;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-clear:hover { background: #f8fafc; }
+
+        /* Модальные окна */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(16,42,67,0.65);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background: #fff;
+            max-width: 740px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            border-radius: 10px;
+            padding: 24px;
+        }
+        .modal-content pre, .modal-content textarea {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 14px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            font-family: Consolas, monospace;
+            font-size: 12.5px;
+            width: 100%;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        /* Галерея вырезанных из PDF картинок */
+        .pdf-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        .pdf-img-card {
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            background: #fff;
+            padding: 4px;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color 0.15s, transform 0.1s;
+        }
+        .pdf-img-card:hover {
+            border-color: var(--primary);
+            transform: scale(1.03);
+        }
+        .pdf-img-card img {
+            width: 100%;
+            height: 80px;
+            object-fit: contain;
+            display: block;
+        }
+        .pdf-img-card span {
+            font-size: 11px;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+
+<div id="toastMessage"></div>
+
+<input type="file" id="singleImageInput" accept="image/*" style="display:none" onchange="handleSingleImageUpload(event)">
+<input type="file" id="pdfFileInput" accept="application/pdf" style="display:none" onchange="handlePdfUpload(event)">
+<input type="file" id="priceFileInput" accept=".csv,.txt,.json" style="display:none" onchange="handlePriceFileUpload(event)">
+<input type="file" id="promoJsonFileInput" accept=".json,application/json" style="display:none" onchange="handlePromoJsonUpload(event)">
+
+<div id="loginOverlay">
+    <div class="login-box">
+        <div class="login-logo">ООО «ОХОТОМОРЬЕ»</div>
+        <h2>Вход в B2B-портал заказов</h2>
+        <p>Выберите профиль контрагента или введите ИНН и пароль доступа к оптовому прайс-листу.</p>
+
+        <div id="loginError" class="login-error">Неверный пароль. Используйте пароль <strong>IKRA2017</strong> или <strong>2026</strong>.</div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="partnerSelect">Профиль контрагента (история за 60 дней)</label>
+                <select id="partnerSelect" onchange="syncCustomFields()">
+                    <option value="p1">ООО «СеверРыбТорг» (ИНН 7712345678) — 1 650 000 ₽ (VIP)</option>
+                    <option value="p2">ТД «Деликатес Маркет» (ИНН 7723456789) — 890 000 ₽ (Золотой)</option>
+                    <option value="p3">ИП Соколов А.В. (ИНН 5029876543) — 420 000 ₽ (Серебряный)</option>
+                    <option value="p4">ООО «Новый Партнер» (ИНН 7701112223) — Первый заказ (Базовый)</option>
+                    <option value="p5">ООО «Сибирь Гурмэ» (ИНН 5402987654) — 762 000 ₽ (Серебряный / добор 38к)</option>
+                    <option value="p6">ООО «Урал Опера» (ИНН 6609876543) — 158 000 ₽ (Спящий клиент)</option>
+                    <option value="custom">Ввести свои реквизиты и ИНН вручную...</option>
+                </select>
+            </div>
+
+            <div id="customPartnerFields" style="display:none;">
+                <div class="form-group">
+                    <label for="customCompany">Наименование организации / ИП</label>
+                    <input type="text" id="customCompany" placeholder="Например: ООО «Морской Бриз»">
+                </div>
+                <div class="form-group">
+                    <label for="customInn">ИНН контрагента</label>
+                    <input type="text" id="customInn" placeholder="Например: 7701234567" maxlength="12">
+                </div>
+                <div class="form-group">
+                    <label for="customAvg">Оборот за последние 60 дней (₽)</label>
+                    <input type="number" id="customAvg" value="350000" min="0" step="10000">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="passwordInput">Пароль доступа</label>
+                <input type="password" id="passwordInput" value="IKRA2017" placeholder="Введите пароль" required>
+            </div>
+
+            <button type="submit" class="btn-login">Войти и рассчитать условия</button>
+        </form>
+
+        <div class="login-hint">
+            Пароль для входа: <strong>IKRA2017</strong> или <strong>2026</strong><br>
+            <span class="quick-fill" onclick="fillAndLogin()">Войти в один клик (демо-вход)</span>
+        </div>
+    </div>
+</div>
+
+<div id="appContainer">
+    <header>
+        <div>
+            <h1>ООО «Охотоморье» — Персональный B2B-кабинет</h1>
+            <div class="sub">Склад: МО, г. Люберцы, ул. 3-е Почтовое отделение, д. 59А | Тел.: +7 (800) 500-53-95</div>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn-header" onclick="openPriceUploadModal()" title="Загрузить новый прайс-лист из CSV/JSON или PDF">
+                📥 Загрузить прайс
+            </button>
+            <button type="button" class="btn-header promo-sync-btn" onclick="openPromoSyncModal()">
+                ⚡ Промо-правила (<span id="activePromoCount">0</span>)
+            </button>
+            <button type="button" id="togglePhotoModeBtn" class="btn-header" onclick="togglePhotoMode()">
+                📷 Фото товаров
+            </button>
+            <label class="vat-switch">
+                <input type="checkbox" id="vatToggle" checked onchange="renderAll()">
+                Цены с НДС
+            </label>
+            <button type="button" class="btn-header" onclick="logout()">Сменить контрагента</button>
+        </div>
+    </header>
+
+    <!-- Персональные промо-баннеры клиента и активные акции -->
+    <div id="promoBannersWrap">
+        <div class="promo-banner-grid" id="promoBannersGrid"></div>
+    </div>
+
+    <!-- Панель управления фото из PDF / файлов -->
+    <div id="photoAdminBar">
+        <div class="admin-info">
+            <strong>Режим привязки фотографий:</strong> Нажмите на иконку любого товара в таблице, чтобы загрузить фото или выбрать его из вашего PDF-прайса.
+        </div>
+        <div class="admin-actions">
+            <button type="button" class="btn-pdf-parse" onclick="document.getElementById('pdfFileInput').click()">
+                📄 Извлечь фото из PDF-прайса
+            </button>
+            <button type="button" class="btn-box" onclick="resetAllImages()">Сбросить фото</button>
+        </div>
+    </div>
+
+    <div class="partner-banner">
+        <div class="stat-item">
+            <div class="label">Контрагент</div>
+            <div class="val" id="uiCompany">—</div>
+            <div style="font-size:12px; color:var(--muted);" id="uiInnLabel">ИНН: —</div>
+        </div>
+        <div class="stat-item">
+            <div class="label">Оборот за 60 дней</div>
+            <div class="val" id="uiAvgTurnover">—</div>
+        </div>
+        <div class="stat-item">
+            <div class="label">Статус и базовая скидка</div>
+            <div class="val"><span class="tier-badge" id="uiTierBadge">—</span></div>
+        </div>
+        <div class="stat-item">
+            <div class="label">Условия оплаты и логистики</div>
+            <div class="val" id="uiPaymentTerms" style="font-size:13.5px;">—</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="filters">
+            <select id="categoryFilter" onchange="renderTable()">
+                <option value="all">Все категории прайс-листа</option>
+                <option value="Икра (ж/б)">Икра лососевая (Жестебанка)</option>
+                <option value="Икра (пластик)">Икра лососевая (Пластик)</option>
+                <option value="Икра (стекло)">Икра лососевая (Стекло)</option>
+                <option value="Икра (весовая)">Икра весовая (Куботейнер 25 кг)</option>
+                <option value="Гастрономия">Рыбная гастрономия (х/к, с/с)</option>
+                <option value="Пресервы">Пресервы рыбные</option>
+                <option value="Консервы">Консервы рыбные</option>
+            </select>
+            <input type="text" id="searchInput" placeholder="Поиск по названию, рыбе, ТМ или ГОСТ..." oninput="renderTable()">
+            <label class="promo-only-toggle">
+                <input type="checkbox" id="promoOnlyFilter" onchange="renderTable()">
+                🔥 Только товары по акции (<span id="promoSkuCount">0</span>)
+            </label>
+        </div>
+        <div style="font-size:13px; color:var(--muted);">
+            Минимальный заказ: <strong id="uiMinOrderLabel">100 000 ₽</strong>
+        </div>
+    </div>
+
+    <div class="layout">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:68px;">Фото</th>
+                        <th>Наименование / ТМ / Акции</th>
+                        <th>Фасовка</th>
+                        <th>В кор.</th>
+                        <th>Цена / Спеццена</th>
+                        <th>Заказ (ед.)</th>
+                    </tr>
+                </thead>
+                <tbody id="productTable"></tbody>
+            </table>
+        </div>
+
+        <div class="summary-card">
+            <h2>Спецификация заказа</h2>
+
+            <div class="sum-line">
+                <span>Выбрано позиций:</span>
+                <strong id="sumPositions">0</strong>
+            </div>
+            <div class="sum-line">
+                <span>Сумма по прайсу:</span>
+                <span id="sumBase">0 ₽</span>
+            </div>
+
+            <div class="bonus-list">
+                <div style="font-weight:700; margin-bottom:6px; color:var(--primary);">Базовые бенефиты и акции:</div>
+                <div class="bonus-item" id="bTier">
+                    <span id="bTierLabel">Статус контрагента:</span>
+                    <span id="bTierVal">0%</span>
+                </div>
+                <div class="bonus-item" id="bMix">
+                    <span>Ассортиментный микс (≥3 кат.):</span>
+                    <span id="bMixVal">0%</span>
+                </div>
+                <div class="bonus-item" id="bBox">
+                    <span>Кратность коробкам (100%):</span>
+                    <span id="bBoxVal">0%</span>
+                </div>
+                <div class="bonus-item" id="bDeposit">
+                    <span id="bDepositLabel">Предоплатный депозит:</span>
+                    <span id="bDepositVal">0%</span>
+                </div>
+                <div class="bonus-item" id="bPromoExtra" style="display:none;">
+                    <span>Выгода по промо-акциям:</span>
+                    <span id="bPromoExtraVal">0 ₽</span>
+                </div>
+                <label class="deposit-check">
+                    <input type="checkbox" id="depositToggle" onchange="renderAll()">
+                    <span id="depositCheckText">Фиксация цены депозитом (+2% скидка)</span>
+                </label>
+            </div>
+
+            <div class="sum-line" style="color:var(--success); font-weight:600;">
+                <span>Итоговая скидка (<span id="totalDiscountPct">0</span>%):</span>
+                <span id="totalDiscountRub">0 ₽</span>
+            </div>
+
+            <div class="total-line">
+                <span>К оплате:</span>
+                <span id="sumFinal">0 ₽</span>
+            </div>
+
+            <div id="orderStatus" class="status-box status-warn">
+                До минимального оптового заказа (100 000 ₽) не хватает <strong>100 000 ₽</strong>.
+            </div>
+
+            <button type="button" id="submitOrderBtn" class="btn-order" disabled onclick="openSpecModal()">
+                Сформировать счет и спецификацию
+            </button>
+            <button type="button" id="sendEmailBtn" class="btn-email" disabled onclick="sendOrderEmail()">
+                Отправить заказ на zakaz@topikra.ru
+            </button>
+            <button type="button" class="btn-clear" onclick="clearCart()">Очистить корзину</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно загрузки прайс-листа -->
+<div id="priceUploadModal" class="modal-backdrop">
+    <div class="modal-content">
+        <h3 style="margin-top:0; color:var(--primary);">📥 Загрузка и обновление прайс-листа</h3>
+        <p style="font-size:13.5px; color:var(--muted); margin-bottom:14px;">
+            Вы можете загрузить актуальный прайс-лист в формате <strong>CSV</strong> (из 1С / Excel) или извлечь фотографии товаров из <strong>PDF-прайса</strong>.
+        </p>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <button type="button" class="btn-pdf-parse" onclick="document.getElementById('priceFileInput').click()">
+                📊 Загрузить прайс (CSV / JSON)
+            </button>
+            <button type="button" class="btn-box" onclick="downloadPriceCsvTemplate()">
+                ⬇ Скачать шаблон прайса (CSV)
+            </button>
+            <button type="button" class="btn-box" onclick="document.getElementById('pdfFileInput').click()">
+                📄 Загрузить PDF-прайс (извлечь фото)
+            </button>
+            <button type="button" class="btn-clear" style="width:auto;" onclick="resetDefaultCatalog()">
+                Вернуть стандартный прайс (55 SKU)
+            </button>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:6px; padding:12px; font-size:12.5px; color:var(--text);">
+            <strong>Формат CSV-файла (разделитель <code>;</code>):</strong><br>
+            <code>ID;Категория;Наименование;Фасовка;В_коробке;Цена_без_НДС;Цена_с_НДС</code><br>
+            <span style="color:var(--muted);">Если ID совпадает с существующим товаром — обновятся его цены и фасовка; если ID новый — позиция добавится в каталог.</span>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-login" style="width:auto; padding:10px 20px;" onclick="closePriceUploadModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно спецификации -->
+<div id="specModal" class="modal-backdrop">
+    <div class="modal-content">
+        <h3 style="margin-top:0; color:var(--primary);">Спецификация заказа сформирована</h3>
+        <pre id="specText"></pre>
+        <div class="modal-actions">
+            <button type="button" class="btn-email" style="width:auto; padding:10px 18px; margin-bottom:0;" onclick="sendOrderEmail()">Отправить на zakaz@topikra.ru</button>
+            <button type="button" class="btn-box" style="padding:10px 16px;" onclick="copySpec()">Скопировать текст</button>
+            <button type="button" class="btn-login" style="width:auto; padding:10px 20px;" onclick="closeSpecModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно синхронизации промо-правил из Планера -->
+<div id="promoSyncModal" class="modal-backdrop">
+    <div class="modal-content">
+        <h3 style="margin-top:0; color:var(--primary);">⚡ Синхронизация промо-правил из Промо-планера</h3>
+        <p style="font-size:13.5px; color:var(--muted); margin-bottom:12px;">
+            Портал автоматически подхватывает акции из <code>localStorage</code> (если Промо-планер открыт в том же браузере) или из загруженного JSON-файла выгрузки.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" class="btn-pdf-parse" onclick="syncFromPlannerStorage(true)">
+                🔄 Обновить из Промо-планера
+            </button>
+            <button type="button" class="btn-box" onclick="document.getElementById('promoJsonFileInput').click()">
+                📂 Загрузить okhm_promo_rules.json
+            </button>
+            <button type="button" class="btn-box" onclick="loadDemoPromos(true)">
+                🎯 Загрузить демо-акции
+            </button>
+            <button type="button" class="btn-clear" style="width:auto;" onclick="clearPromoRules()">
+                Сбросить акции
+            </button>
+        </div>
+        <div id="promoSyncStatus" style="font-size:13px; margin-bottom:10px; font-weight:600; color:var(--primary);"></div>
+        <textarea id="promoJsonPreview" rows="10" readonly></textarea>
+        <div class="modal-actions">
+            <button type="button" class="btn-login" style="width:auto; padding:10px 20px;" onclick="closePromoSyncModal()">Готово</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно выбора фото для конкретного товара -->
+<div id="photoPickerModal" class="modal-backdrop">
+    <div class="modal-content">
+        <h3 style="margin-top:0; color:var(--primary);" id="pickerProductTitle">Фото товара</h3>
+        <p style="font-size:13.5px; color:var(--muted); margin-bottom:14px;">
+            Загрузите изображение с компьютера или выберите извлеченное фото из PDF-прайс-листа.
+        </p>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <button type="button" class="btn-pdf-parse" onclick="document.getElementById('singleImageInput').click()">
+                📁 Загрузить файл изображения
+            </button>
+            <button type="button" class="btn-box" onclick="document.getElementById('pdfFileInput').click()">
+                📄 Загрузить PDF-прайс для извлечения фото
+            </button>
+            <button type="button" class="btn-clear" style="width:auto;" onclick="removeProductImage()">
+                Удалить фото у товара
+            </button>
+        </div>
+
+        <div id="pdfGallerySection">
+            <div style="font-size:13px; font-weight:700; color:var(--primary);" id="pdfGalleryStatus">
+                Извлеченные изображения из PDF (нажмите на нужное, чтобы привязать):
+            </div>
+            <div id="pdfExtractedGallery" class="pdf-gallery">
+                <div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:20px; font-size:13px;">
+                    PDF-прайс еще не загружен. Нажмите «Загрузить PDF-прайс», чтобы автоматически нарезать фотографии банок и упаковки из документа.
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-clear" style="width:auto; padding:8px 18px;" onclick="closePhotoPicker()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const ORDER_EMAIL = 'zakaz@topikra.ru';
+    const STORAGE_KEY_IMAGES = 'okhotomorye_product_images_v1';
+    const STORAGE_KEY_CATALOG = 'okhotomorye_custom_catalog_v1';
+    const STORAGE_KEY_PLANNER = 'okhm_planner_v1';
+    const STORAGE_KEY_PORTAL_PROMOS = 'okhm_portal_imported_promos_v1';
+
+    /* Единые пороги статусов (синхронизированы с Промо-планером: 300к / 800к / 1.5М) */
+    const TIERS = [
+        { name: 'Базовый Старт', min: 0, pct: 0, terms: '100% предоплата • Самовывоз со склада в Люберцах' },
+        { name: 'Серебряный', min: 300000, pct: 3, terms: 'Предоплата • Бесплатная доставка до ТК / в пределах МКАД' },
+        { name: 'Золотой Партнер', min: 800000, pct: 5, terms: 'Отсрочка 14 дней • Бесплатная доставка МКАД/ТК • Перс. менеджер' },
+        { name: 'Платиновый VIP', min: 1500000, pct: 8, terms: 'Отсрочка 30 дней • Бесплатная доставка по МО • Квота путины' }
+    ];
+
+    const partners = {
+        p1: { inn: '7712345678', name: 'ООО «СеверРыбТорг»', avg2m: 1650000 },
+        p2: { inn: '7723456789', name: 'ТД «Деликатес Маркет»', avg2m: 890000 },
+        p3: { inn: '5029876543', name: 'ИП Соколов А.В.', avg2m: 420000 },
+        p4: { inn: '7701112223', name: 'ООО «Новый Партнер»', avg2m: 0 },
+        p5: { inn: '5402987654', name: 'ООО «Сибирь Гурмэ»', avg2m: 762000 },
+        p6: { inn: '6609876543', name: 'ООО «Урал Опера»', avg2m: 158000 }
+    };
+
+    const categoryIcons = {
+        'Икра (ж/б)': '🥫',
+        'Икра (пластик)': '🥣',
+        'Икра (стекло)': '🫙',
+        'Икра (весовая)': '🪣',
+        'Гастрономия': '🐟',
+        'Пресервы': '🥡',
+        'Консервы': '🥫'
+    };
+
+    const DEFAULT_PRODUCTS = [
+        // Икра ж/б
+        { id: 1, cat: 'Икра (ж/б)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (ГОСТ 18173-2004, ж/б №22)', weight: '110 г', pack: 126, noVat: 317, vat: 372 },
+        { id: 2, cat: 'Икра (ж/б)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (ГОСТ 18173-2004, ж/б №22)', weight: '110 г', pack: 126, noVat: 322, vat: 378 },
+        { id: 3, cat: 'Икра (ж/б)', name: 'Икра КЕТА, ТМ «Охотоморье. Отборная» (ГОСТ 18173-2004, ж/б №22)', weight: '110 г', pack: 126, noVat: 333, vat: 391 },
+        { id: 4, cat: 'Икра (ж/б)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (ГОСТ 18173-2004, ж/б №22)', weight: '130 г', pack: 60, noVat: 369, vat: 434 },
+        { id: 5, cat: 'Икра (ж/б)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (ГОСТ 18173-2004, ж/б №22)', weight: '130 г', pack: 60, noVat: 375, vat: 441 },
+        { id: 6, cat: 'Икра (ж/б)', name: 'Икра КЕТА, ТМ «Охотоморье. Отборная» (ГОСТ 18173-2004, ж/б №22)', weight: '130 г', pack: 60, noVat: 388, vat: 456 },
+        { id: 7, cat: 'Икра (ж/б)', name: 'Икра ГОРБУША, ТМ «Охотоморье.» (ГОСТ 18173-2004, ж/б)', weight: '130 г', pack: 108, noVat: 360, vat: 425 },
+        { id: 8, cat: 'Икра (ж/б)', name: 'Икра НЕРКА, ТМ «Охотоморье.» (ГОСТ 18173-2004, ж/б)', weight: '130 г', pack: 108, noVat: 350, vat: 413 },
+
+        // Икра пластик
+        { id: 9, cat: 'Икра (пластик)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (ТУ, пластик)', weight: '250 г', pack: 30, noVat: 667, vat: 786 },
+        { id: 10, cat: 'Икра (пластик)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (ТУ, пластик)', weight: '250 г', pack: 30, noVat: 692, vat: 815 },
+        { id: 11, cat: 'Икра (пластик)', name: 'Икра КЕТА, ТМ «Охотоморье. Отборная» (ТУ, пластик)', weight: '250 г', pack: 30, noVat: 717, vat: 845 },
+        { id: 12, cat: 'Икра (пластик)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (ТУ, пластик)', weight: '500 г', pack: 16, noVat: 1319, vat: 1555 },
+        { id: 13, cat: 'Икра (пластик)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (ТУ, пластик)', weight: '500 г', pack: 16, noVat: 1370, vat: 1614 },
+        { id: 14, cat: 'Икра (пластик)', name: 'Икра КЕТА, ТМ «Охотоморье. Отборная» (ТУ, пластик)', weight: '500 г', pack: 16, noVat: 1419, vat: 1673 },
+        { id: 15, cat: 'Икра (пластик)', name: 'Икра ГОРБУША, ТМ «Красный Стандарт» (ТУ, пластик)', weight: '250 г', pack: 30, noVat: 663, vat: 781 },
+        { id: 16, cat: 'Икра (пластик)', name: 'Икра ГОРБУША, ТМ «Красный Стандарт» (ТУ, пластик)', weight: '500 г', pack: 24, noVat: 1310, vat: 1546 },
+
+        // Икра стекло
+        { id: 17, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (стекло)', weight: '90 г', pack: 50, noVat: 274, vat: 320 },
+        { id: 18, cat: 'Икра (стекло)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (стекло)', weight: '100 г', pack: 50, noVat: 296, vat: 347 },
+        { id: 19, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (стекло)', weight: '100 г', pack: 50, noVat: 301, vat: 353 },
+        { id: 20, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (стекло)', weight: '150 г', pack: 46, noVat: 443, vat: 519 },
+        { id: 21, cat: 'Икра (стекло)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (стекло)', weight: '200 г', pack: 32, noVat: 575, vat: 676 },
+        { id: 22, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (стекло)', weight: '200 г', pack: 32, noVat: 586, vat: 688 },
+        { id: 23, cat: 'Икра (стекло)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '230 г', pack: 16, noVat: 707, vat: 824 },
+        { id: 24, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '230 г', pack: 16, noVat: 719, vat: 837 },
+        { id: 25, cat: 'Икра (стекло)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '320 г', pack: 16, noVat: 956, vat: 1116 },
+        { id: 26, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '320 г', pack: 16, noVat: 972, vat: 1135 },
+        { id: 27, cat: 'Икра (стекло)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '500 г', pack: 9, noVat: 1458, vat: 1707 },
+        { id: 28, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '500 г', pack: 9, noVat: 1483, vat: 1736 },
+        { id: 29, cat: 'Икра (стекло)', name: 'Икра НЕРКА, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '600 г', pack: 9, noVat: 1729, vat: 2026 },
+        { id: 30, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Охотоморье. Отборная» (евро-замок)', weight: '600 г', pack: 9, noVat: 1759, vat: 2062 },
+        { id: 31, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Красный стандарт» (твист-офф)', weight: '90 г', pack: 50, noVat: 259, vat: 303 },
+        { id: 32, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Красный стандарт» (твист-офф)', weight: '100 г', pack: 50, noVat: 285, vat: 333 },
+        { id: 33, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Красный стандарт» (твист-офф)', weight: '200 г', pack: 32, noVat: 553, vat: 649 },
+        { id: 34, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Красный стандарт» (евро-замок)', weight: '230 г', pack: 16, noVat: 681, vat: 793 },
+        { id: 35, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Красный стандарт» (евро-замок)', weight: '320 г', pack: 16, noVat: 919, vat: 1073 },
+        { id: 36, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Красный стандарт» (евро-замок)', weight: '500 г', pack: 9, noVat: 1400, vat: 1639 },
+        { id: 37, cat: 'Икра (стекло)', name: 'Икра ГОРБУША, ТМ «Красный стандарт» (евро-замок)', weight: '600 г', pack: 9, noVat: 1660, vat: 1945 },
+
+        // Икра весовая
+        { id: 38, cat: 'Икра (весовая)', name: 'Икра зернистая НЕРКА, Камчатка (цена за 1 кг, куботейнер 25 кг)', weight: '1 кг', pack: 25, noVat: 2500, vat: 2950 },
+        { id: 39, cat: 'Икра (весовая)', name: 'Икра зернистая ГОРБУША (цена за 1 кг, куботейнер 25-26 кг)', weight: '1 кг', pack: 25, noVat: 2650, vat: 3125 },
+        { id: 40, cat: 'Икра (весовая)', name: 'Икра зернистая КЕТА (цена за 1 кг, куботейнер 25 кг)', weight: '1 кг', pack: 25, noVat: 2750, vat: 3245 },
+
+        // Гастрономия
+        { id: 41, cat: 'Гастрономия', name: 'Нерка балык х/к в/у (копчение на ольхе, цена за 1 кг)', weight: '1 кг', pack: 6, noVat: 660, vat: 726 },
+        { id: 42, cat: 'Гастрономия', name: 'Нерка филе кусочки х/к в/у 100 г (копчение на ольхе)', weight: '100 г', pack: 50, noVat: 50, vat: 55 },
+        { id: 43, cat: 'Гастрономия', name: 'Нерка теша х/к в/у 1,0 кг (копчение на ольхе)', weight: '1 кг', pack: 6, noVat: 200, vat: 220 },
+        { id: 44, cat: 'Гастрономия', name: 'Нерка филе кусок с/с в/у 200 г (слабосоленая, на подложке)', weight: '200 г', pack: 15, noVat: 185, vat: 204 },
+        { id: 45, cat: 'Гастрономия', name: 'Сельдь Олюторская с/с в/у 400+ (на подложке, цена за 1 кг)', weight: '1 кг', pack: 6, noVat: 198, vat: 198 },
+
+        // Пресервы
+        { id: 46, cat: 'Пресервы', name: 'Сельдь филе кусочки в масле 220 г (масса рыбы 160 г, стекло)', weight: '220 г', pack: 32, noVat: 80, vat: 80 },
+        { id: 47, cat: 'Пресервы', name: 'Икра сельди в масле 200 г ТМ «Охотоморье» (в ястыках, стекло)', weight: '200 г', pack: 32, noVat: 110, vat: 110 },
+        { id: 48, cat: 'Пресервы', name: 'Икра сельди в масле 180 г ТМ «Красный стандарт» (в ястыках, пластик)', weight: '180 г', pack: 25, noVat: 85, vat: 85 },
+        { id: 49, cat: 'Пресервы', name: 'Икра сельди в масле 3100 г ТМ «Красный стандарт» (пластик)', weight: '3100 г', pack: 1, noVat: 1300, vat: 1300 },
+        { id: 50, cat: 'Пресервы', name: 'Сельдь филе в масле 3 кг (масса филе 2,7 кг, пластиковый контейнер)', weight: '3 кг', pack: 1, noVat: 550, vat: 550 },
+        { id: 51, cat: 'Пресервы', name: 'Сельдь Олюторская с/с ведро 6 кг (масса рыбы 5 кг, цена за 1 кг)', weight: '1 кг', pack: 5, noVat: 128, vat: 128 },
+
+        // Консервы
+        { id: 52, cat: 'Консервы', name: 'Горбуша натуральная «ТУНАЙЧА» (ГОСТ 32156-2013, ж/б №5)', weight: '225 г', pack: 48, noVat: 68, vat: 68 },
+        { id: 53, cat: 'Консервы', name: 'Печень трески натуральная «Боско-Морепродукт» (ГОСТ, ж/б №3 с ключом)', weight: '230 г', pack: 48, noVat: 110, vat: 110 },
+        { id: 54, cat: 'Консервы', name: 'Печень трески по-мурмански ВЫСШИЙ СОРТ («Мурмансельдь 2», с ключом)', weight: '230 г', pack: 48, noVat: 85, vat: 85 },
+        { id: 55, cat: 'Консервы', name: 'Сайра натуральная «ДОБРОФЛОТ» ВЫСШИЙ СОРТ (ГОСТ, ж/б №6 с ключом)', weight: '245 г', pack: 48, noVat: 70, vat: 70 }
+    ];
+
+    let products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+    try {
+        const savedCat = localStorage.getItem(STORAGE_KEY_CATALOG);
+        if (savedCat) {
+            const parsedCat = JSON.parse(savedCat);
+            if (Array.isArray(parsedCat) && parsedCat.length > 0) products = parsedCat;
+        }
+    } catch (e) {}
+    products.forEach(p => { if (!p.cost) p.cost = Math.round(p.noVat * 0.75); });
+
+    let currentPartner = { inn: '', name: '', avg2m: 0, tierName: '', tierPct: 0, terms: '' };
+    let cart = {};
+    let productImages = {};
+    let pdfExtractedImages = [];
+    let editingProductId = null;
+
+    /* Активные промо-правила (из Промо-планера или JSON) */
+    let activePromoState = {
+        client_overrides: [],
+        product_rules: [],
+        settings: { cap: 15, marginFloor: 15 },
+        source: 'Нет загруженных правил'
+    };
+
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY_IMAGES);
+        if (saved) productImages = JSON.parse(saved);
+    } catch (e) {}
+
+    function showToast(msg) {
+        const el = document.getElementById('toastMessage');
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function fmt(n) {
+        return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function prodById(id) {
+        return products.find(p => p.id === Number(id));
+    }
+
+    /* ============ ЗАГРУЗКА И ОБНОВЛЕНИЕ ПРАЙС-ЛИСТА ============ */
+    function openPriceUploadModal() {
+        document.getElementById('priceUploadModal').style.display = 'flex';
+    }
+
+    function closePriceUploadModal() {
+        document.getElementById('priceUploadModal').style.display = 'none';
+    }
+
+    function saveCustomCatalog() {
+        try {
+            localStorage.setItem(STORAGE_KEY_CATALOG, JSON.stringify(products));
+        } catch (e) {}
+    }
+
+    function resetDefaultCatalog() {
+        localStorage.removeItem(STORAGE_KEY_CATALOG);
+        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        products.forEach(p => { p.cost = Math.round(p.noVat * 0.75); });
+        syncCategoryFilterOptions();
+        renderAll();
+        closePriceUploadModal();
+        showToast('Восстановлен стандартный прайс-лист (55 позиций).');
+    }
+
+    function downloadPriceCsvTemplate() {
+        const lines = ['ID;Категория;Наименование;Фасовка;В_коробке;Цена_без_НДС;Цена_с_НДС'];
+        products.slice(0, 10).forEach(p => {
+            lines.push(`${p.id};${p.cat};${p.name};${p.weight};${p.pack};${p.noVat};${p.vat}`);
+        });
+        const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'okhotomorye_price_template.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Шаблон прайса CSV скачан.');
+    }
+
+    function syncCategoryFilterOptions() {
+        const sel = document.getElementById('categoryFilter');
+        if (!sel) return;
+        const cats = [...new Set(products.map(p => p.cat))];
+        sel.innerHTML = '<option value="all">Все категории прайс-листа</option>' +
+            cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function handlePriceFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const text = e.target.result;
+            try {
+                if (file.name.toLowerCase().endsWith('.json')) {
+                    const arr = JSON.parse(text);
+                    if (!Array.isArray(arr)) throw new Error('Ожидается массив товаров JSON');
+                    arr.forEach(item => {
+                        if (!item.id || !item.name) return;
+                        const existing = prodById(item.id);
+                        if (existing) Object.assign(existing, item);
+                        else products.push(item);
+                    });
+                } else {
+                    const rows = text.replace(/\r/g, '').split('\n').filter(l => l.trim());
+                    if (rows.length < 2) throw new Error('Файл пуст');
+                    const sep = rows[0].split(';').length > rows[0].split(',').length ? ';' : ',';
+                    let updated = 0;
+                    for (let i = 1; i < rows.length; i++) {
+                        const cols = rows[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+                        const id = parseInt(cols[0], 10);
+                        const cat = cols[1] || 'Икра (ж/б)';
+                        const name = cols[2];
+                        const weight = cols[3] || '1 шт';
+                        const pack = parseInt(cols[4], 10) || 1;
+                        const noVat = parseFloat((cols[5] || '0').replace(/\s/g, '').replace(',', '.')) || 0;
+                        const vat = parseFloat((cols[6] || '0').replace(/\s/g, '').replace(',', '.')) || Math.round(noVat * 1.18);
+                        if (!name || noVat <= 0) continue;
+
+                        const existing = prodById(id);
+                        if (existing) {
+                            existing.cat = cat;
+                            existing.name = name;
+                            existing.weight = weight;
+                            existing.pack = pack;
+                            existing.noVat = noVat;
+                            existing.vat = vat;
+                            existing.cost = Math.round(noVat * 0.75);
+                        } else {
+                            products.push({
+                                id: id || (products.length + 1),
+                                cat, name, weight, pack, noVat, vat,
+                                cost: Math.round(noVat * 0.75)
+                            });
+                        }
+                        updated++;
+                    }
+                    if (!updated) throw new Error('Не найдено корректных строк с ценами');
+                }
+                saveCustomCatalog();
+                syncCategoryFilterOptions();
+                renderAll();
+                closePriceUploadModal();
+                showToast('Прайс-лист успешно обновлён!');
+            } catch (err) {
+                showToast('Ошибка загрузки прайса: ' + err.message);
+            }
+        };
+        reader.readAsText(file, 'utf-8');
+        event.target.value = '';
+    }
+
+    /* ============ СИНХРОНИЗАЦИЯ С ПРОМО-ПЛАНЕРОМ ============ */
+    function normalizePlannerData(raw) {
+        if (!raw) return null;
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const isDateValid = (from, to) => {
+            if (from && todayIso < from) return false;
+            if (to && todayIso > to) return false;
+            return true;
+        };
+
+        if (Array.isArray(raw.promos)) {
+            const validPromos = raw.promos.filter(p => (p.active !== false) && isDateValid(p.from, p.to));
+            return {
+                client_overrides: validPromos.filter(p => p.tag === 'client').map(p => ({
+                    inn: p.inn,
+                    type: p.mech,
+                    name: p.name,
+                    params: p.params || {},
+                    stacking: p.stacking || 'max',
+                    valid_from: p.from,
+                    valid_to: p.to
+                })),
+                product_rules: validPromos.filter(p => p.tag === 'product').map(p => ({
+                    rule_type: p.mech,
+                    name: p.name,
+                    skus: (p.params && p.params.skus) ? p.params.skus : (p.skus || (p.params && p.params.sku ? [p.params.sku] : [])),
+                    params: p.params || {},
+                    stacking: p.stacking || 'max',
+                    valid_from: p.from,
+                    valid_to: p.to
+                })),
+                settings: raw.settings || { cap: 15, marginFloor: 15 },
+                source: 'Промо-планер (localStorage)'
+            };
+        }
+
+        if (Array.isArray(raw.client_overrides) || Array.isArray(raw.product_rules)) {
+            return {
+                client_overrides: (raw.client_overrides || []).filter(r => isDateValid(r.valid_from, r.valid_to)),
+                product_rules: (raw.product_rules || []).filter(r => isDateValid(r.valid_from, r.valid_to)),
+                settings: raw.settings || { cap: 15, marginFloor: 15 },
+                source: raw.source || 'Импорт JSON'
+            };
+        }
+        return null;
+    }
+
+    function syncFromPlannerStorage(notify = false) {
+        let parsed = null;
+        try {
+            const plannerRaw = localStorage.getItem(STORAGE_KEY_PLANNER);
+            if (plannerRaw) parsed = normalizePlannerData(JSON.parse(plannerRaw));
+        } catch (e) {}
+
+        if (!parsed || (!parsed.client_overrides.length && !parsed.product_rules.length)) {
+            try {
+                const importedRaw = localStorage.getItem(STORAGE_KEY_PORTAL_PROMOS);
+                if (importedRaw) parsed = normalizePlannerData(JSON.parse(importedRaw));
+            } catch (e) {}
+        }
+
+        if (!parsed || (!parsed.client_overrides.length && !parsed.product_rules.length)) {
+            loadDemoPromos(false);
+            return;
+        }
+
+        activePromoState = parsed;
+        if (notify) showToast(`Синхронизировано акций: ${parsed.client_overrides.length + parsed.product_rules.length}`);
+        updatePromoSyncUI();
+        renderAll();
+    }
+
+    function handlePromoJsonUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const json = JSON.parse(e.target.result);
+                const norm = normalizePlannerData(json);
+                if (!norm) {
+                    showToast('Неверный формат JSON промо-правил.');
+                    return;
+                }
+                localStorage.setItem(STORAGE_KEY_PORTAL_PROMOS, JSON.stringify(json));
+                activePromoState = norm;
+                updatePromoSyncUI();
+                renderAll();
+                showToast(`Загружено правил из файла: ${norm.client_overrides.length + norm.product_rules.length}`);
+            } catch (err) {
+                showToast('Ошибка чтения JSON: ' + err.message);
+            }
+        };
+        reader.readAsText(file, 'utf-8');
+        event.target.value = '';
+    }
+
+    function loadDemoPromos(notify = true) {
+        const demoJson = {
+            source: 'Активный спринт «Охотоморье» (14 дн.)',
+            settings: { cap: 15, marginFloor: 15 },
+            client_overrides: [
+                {
+                    inn: '5402987654,7723456789',
+                    type: 'upgrade',
+                    name: 'Дожми до Золотого статуса',
+                    params: { target_tier: 'Золотой Партнер', target_pct: 5, gap: 38000 },
+                    stacking: 'sum_capped'
+                },
+                {
+                    inn: '6609876543,7701112223',
+                    type: 'sleep',
+                    name: 'Мягкий возврат: мин. заказ 70 000 ₽',
+                    params: { min_order: 70000 },
+                    stacking: 'max'
+                },
+                {
+                    inn: '7712345678,5029876543',
+                    type: 'deposit',
+                    name: 'Усиленный депозитный бонус +4%',
+                    params: { deposit_pct: 4 },
+                    stacking: 'sum_capped'
+                },
+                {
+                    inn: '5029876543,7723456789,7712345678',
+                    type: 'cross',
+                    name: 'Кросс-бустер на 3-ю категорию',
+                    params: { sku: 47, pct: 10, quota_boxes: 1 },
+                    stacking: 'sum_capped'
+                }
+            ],
+            product_rules: [
+                {
+                    rule_type: 'novelty',
+                    name: 'Новинка: квота 2 кор. со скидкой 10%',
+                    skus: [4],
+                    params: { sku: 4, pct: 10, quota: 2 },
+                    stacking: 'max'
+                },
+                {
+                    rule_type: 'loco',
+                    name: 'Паровоз: Икра Горбуша + Икра сельди',
+                    skus: [5, 47],
+                    params: { hit: 5, trailer: 47, pct: 12 },
+                    stacking: 'sum_capped'
+                },
+                {
+                    rule_type: 'steps',
+                    name: 'Объёмная лестница на Кету 250г',
+                    skus: [11],
+                    params: { sku: 11, steps: [{ q: 3, p: 4 }, { q: 6, p: 8 }] },
+                    stacking: 'sum_capped'
+                },
+                {
+                    rule_type: 'bundle',
+                    name: 'Сбалансированный сет (3 категории)',
+                    skus: [2, 22, 53],
+                    params: { skus: [2, 22, 53], pct: 7 },
+                    stacking: 'max'
+                }
+            ]
+        };
+        localStorage.setItem(STORAGE_KEY_PORTAL_PROMOS, JSON.stringify(demoJson));
+        activePromoState = normalizePlannerData(demoJson);
+        updatePromoSyncUI();
+        renderAll();
+        if (notify) showToast('Демо-акции активированы и подсвечены в прайсе!');
+    }
+
+    function clearPromoRules() {
+        localStorage.removeItem(STORAGE_KEY_PORTAL_PROMOS);
+        activePromoState = {
+            client_overrides: [],
+            product_rules: [],
+            settings: { cap: 15, marginFloor: 15 },
+            source: 'Очищено'
+        };
+        updatePromoSyncUI();
+        renderAll();
+        showToast('Промо-правила сброшены.');
+    }
+
+    function openPromoSyncModal() {
+        updatePromoSyncUI();
+        document.getElementById('promoSyncModal').style.display = 'flex';
+    }
+
+    function closePromoSyncModal() {
+        document.getElementById('promoSyncModal').style.display = 'none';
+    }
+
+    function updatePromoSyncUI() {
+        const total = activePromoState.client_overrides.length + activePromoState.product_rules.length;
+        const cntEl = document.getElementById('activePromoCount');
+        if (cntEl) cntEl.textContent = total;
+        const stEl = document.getElementById('promoSyncStatus');
+        if (stEl) stEl.textContent = `Источник: ${activePromoState.source} | Активных правил: ${total}`;
+        const prevEl = document.getElementById('promoJsonPreview');
+        if (prevEl) prevEl.value = JSON.stringify(activePromoState, null, 2);
+    }
+
+    /* ============ ДВИЖОК РАСЧЁТА ПРОМО И ПОДСВЕТКИ ============ */
+    function getClientOverridesForCurrent() {
+        const inn = (currentPartner.inn || '').trim();
+        if (!inn) return [];
+        return activePromoState.client_overrides.filter(r =>
+            String(r.inn || '').split(',').map(x => x.trim()).includes(inn)
+        );
+    }
+
+    function getProductPromosForSku(skuId) {
+        const id = Number(skuId);
+        const badges = [];
+
+        activePromoState.product_rules.forEach(r => {
+            if (r.rule_type === 'novelty' && Number(r.params.sku) === id) {
+                badges.push({
+                    type: 'novelty',
+                    personal: false,
+                    label: `🔥 Акция −${r.params.pct}% (первые ${r.params.quota} кор.)`,
+                    rule: r
+                });
+            }
+            if (r.rule_type === 'steps' && Number(r.params.sku) === id) {
+                const st = (r.params.steps || []).map(s => `от ${s.q} кор. −${s.p}%`).join(', ');
+                badges.push({
+                    type: 'steps',
+                    personal: false,
+                    label: `📦 Объём: ${st}`,
+                    rule: r
+                });
+            }
+            if (r.rule_type === 'loco') {
+                if (Number(r.params.hit) === id) {
+                    const tr = prodById(r.params.trailer);
+                    badges.push({
+                        type: 'loco_hit',
+                        personal: false,
+                        label: `🚂 Локомотив → даёт −${r.params.pct}% на «${tr ? tr.name.split(',')[0] : 'SKU ' + r.params.trailer}»`,
+                        rule: r
+                    });
+                }
+                if (Number(r.params.trailer) === id) {
+                    const hit = prodById(r.params.hit);
+                    badges.push({
+                        type: 'loco_trailer',
+                        personal: false,
+                        label: `🎁 −${r.params.pct}% при покупке «${hit ? hit.name.split(',')[0] : 'SKU ' + r.params.hit}»`,
+                        rule: r
+                    });
+                }
+            }
+            if (r.rule_type === 'bundle' && Array.isArray(r.params.skus) && r.params.skus.map(Number).includes(id)) {
+                badges.push({
+                    type: 'bundle',
+                    personal: false,
+                    label: `🧺 В составе сета (3 товара) −${r.params.pct}%`,
+                    rule: r
+                });
+            }
+        });
+
+        getClientOverridesForCurrent().forEach(r => {
+            if (r.type === 'cross' && Number(r.params.sku) === id) {
+                badges.push({
+                    type: 'cross',
+                    personal: true,
+                    label: `⭐ Персонально: −${r.params.pct}% на 1 кор. (3-я категория)`,
+                    rule: r
+                });
+            }
+        });
+
+        return badges;
+    }
+
+    function evaluateOrderPricing() {
+        const withVat = document.getElementById('vatToggle').checked;
+        const useDeposit = document.getElementById('depositToggle').checked;
+        const clientRules = getClientOverridesForCurrent();
+
+        const sleepRule = clientRules.find(r => r.type === 'sleep');
+        const minOrder = (sleepRule && sleepRule.params.min_order) ? Number(sleepRule.params.min_order) : 100000;
+
+        const depRule = clientRules.find(r => r.type === 'deposit');
+        const depositBonusPct = (depRule && depRule.params.deposit_pct) ? Number(depRule.params.deposit_pct) : 2;
+
+        let baseSum = 0;
+        let positions = 0;
+        const categories = new Set();
+        let allBoxesMultiple = true;
+
+        for (const [idStr, qty] of Object.entries(cart)) {
+            const p = prodById(idStr);
+            if (p && qty > 0) {
+                const price = withVat ? p.vat : p.noVat;
+                baseSum += price * qty;
+                positions++;
+                categories.add(p.cat);
+                if (qty % p.pack !== 0) allBoxesMultiple = false;
+            }
+        }
+        if (positions === 0) allBoxesMultiple = false;
+
+        let effTierPct = currentPartner.tierPct || 0;
+        let effTierName = currentPartner.tierName;
+        let isAdvanceUpgraded = false;
+
+        const upRule = clientRules.find(r => r.type === 'upgrade');
+        if (upRule) {
+            const nextTier = TIERS.find(t => t.min > currentPartner.avg2m);
+            const gap = (upRule.params.gap !== undefined) ? Number(upRule.params.gap) : (nextTier ? nextTier.min - currentPartner.avg2m : 0);
+            if (baseSum >= gap && gap > 0) {
+                effTierPct = Number(upRule.params.target_pct) || (nextTier ? nextTier.pct : effTierPct);
+                effTierName = (upRule.params.target_tier || (nextTier ? nextTier.name : effTierName)) + ' (АВАНСОМ!)';
+                isAdvanceUpgraded = true;
+            }
+        }
+
+        const mixPct = (categories.size >= 3) ? 2 : 0;
+        const boxPct = (allBoxesMultiple && positions > 0) ? 1 : 0;
+        const depPct = useDeposit ? depositBonusPct : 0;
+        const baseBenefitsPct = effTierPct + mixPct + boxPct + depPct;
+
+        let finalSum = 0;
+        let promoExtraSavings = 0;
+        const lineDetails = {};
+
+        for (const [idStr, qty] of Object.entries(cart)) {
+            const id = Number(idStr);
+            const p = prodById(id);
+            if (!p || qty <= 0) continue;
+
+            const price = withVat ? p.vat : p.noVat;
+            const lineBase = price * qty;
+
+            const triggered = [];
+            activePromoState.product_rules.forEach(r => {
+                if (r.rule_type === 'novelty' && Number(r.params.sku) === id) {
+                    const quotaUnits = Number(r.params.quota) * p.pack;
+                    const affUnits = Math.min(qty, quotaUnits);
+                    triggered.push({ pct: Number(r.params.pct), affUnits, stacking: r.stacking, label: `Новинка −${r.params.pct}%` });
+                }
+                if (r.rule_type === 'steps' && Number(r.params.sku) === id) {
+                    const boxes = Math.floor(qty / p.pack);
+                    let bestStep = null;
+                    (r.params.steps || []).forEach(s => { if (boxes >= Number(s.q)) bestStep = s; });
+                    if (bestStep) {
+                        triggered.push({ pct: Number(bestStep.p), affUnits: qty, stacking: r.stacking, label: `От ${bestStep.q} кор. −${bestStep.p}%` });
+                    }
+                }
+                if (r.rule_type === 'loco' && Number(r.params.trailer) === id) {
+                    if ((cart[Number(r.params.hit)] || 0) > 0) {
+                        triggered.push({ pct: Number(r.params.pct), affUnits: qty, stacking: r.stacking, label: `Паровоз −${r.params.pct}%` });
+                    }
+                }
+                if (r.rule_type === 'bundle' && Array.isArray(r.params.skus)) {
+                    const allInCart = r.params.skus.every(sid => (cart[Number(sid)] || 0) > 0);
+                    if (allInCart && r.params.skus.map(Number).includes(id)) {
+                        triggered.push({ pct: Number(r.params.pct), affUnits: qty, stacking: r.stacking, label: `Сет −${r.params.pct}%` });
+                    }
+                }
+            });
+
+            clientRules.forEach(r => {
+                if (r.type === 'cross' && Number(r.params.sku) === id) {
+                    triggered.push({ pct: Number(r.params.pct), affUnits: Math.min(qty, p.pack), stacking: r.stacking, label: `Кросс-бустер −${r.params.pct}%` });
+                }
+            });
+
+            let lineFinal = 0;
+            let effLinePct = baseBenefitsPct;
+            const appliedLabels = [];
+
+            if (triggered.length > 0) {
+                triggered.sort((a, b) => b.pct - a.pct);
+                const top = triggered[0];
+                appliedLabels.push(top.label);
+
+                let promoDiscountPct = top.stacking === 'sum_capped'
+                    ? Math.min(baseBenefitsPct + top.pct, activePromoState.settings.cap || 15)
+                    : Math.max(baseBenefitsPct, top.pct);
+
+                const floor = (activePromoState.settings.marginFloor || 15) / 100;
+                const maxAllowedPct = 100 * (1 - (p.cost / (p.noVat * (1 - floor))));
+                if (maxAllowedPct > 0 && promoDiscountPct > maxAllowedPct) {
+                    promoDiscountPct = Math.max(baseBenefitsPct, Math.floor(maxAllowedPct * 10) / 10);
+                }
+
+                const aff = top.affUnits;
+                const rest = qty - aff;
+                const affSum = aff * price * (1 - promoDiscountPct / 100);
+                const restSum = rest * price * (1 - baseBenefitsPct / 100);
+                lineFinal = affSum + restSum;
+
+                const withoutPromoSum = lineBase * (1 - baseBenefitsPct / 100);
+                promoExtraSavings += Math.max(0, withoutPromoSum - lineFinal);
+                effLinePct = lineBase > 0 ? (100 * (lineBase - lineFinal) / lineBase) : baseBenefitsPct;
+            } else {
+                lineFinal = lineBase * (1 - baseBenefitsPct / 100);
+            }
+
+            finalSum += lineFinal;
+            lineDetails[id] = {
+                lineBase,
+                lineFinal: Math.round(lineFinal),
+                effUnitPrice: Math.round(lineFinal / qty),
+                effPct: Math.round(effLinePct * 10) / 10,
+                appliedLabels
+            };
+        }
+
+        finalSum = Math.round(finalSum);
+        const totalDiscountRub = Math.max(0, baseSum - finalSum);
+        const totalDiscountPct = baseSum > 0 ? Math.round((totalDiscountRub / baseSum) * 1000) / 10 : baseBenefitsPct;
+
+        return {
+            baseSum,
+            finalSum,
+            totalDiscountRub,
+            totalDiscountPct,
+            positions,
+            tierPct: effTierPct,
+            effTierName,
+            isAdvanceUpgraded,
+            mixPct,
+            boxPct,
+            depPct,
+            depositBonusPct,
+            minOrder,
+            promoExtraSavings: Math.round(promoExtraSavings),
+            lineDetails
+        };
+    }
+
+    /* ============ РЕНДЕР БАННЕРОВ, ПРАЙСА И КОРЗИНЫ ============ */
+    function renderPromoBanners() {
+        const wrap = document.getElementById('promoBannersWrap');
+        const grid = document.getElementById('promoBannersGrid');
+        const clientRules = getClientOverridesForCurrent();
+        const prodRules = activePromoState.product_rules;
+
+        if (!clientRules.length && !prodRules.length) {
+            wrap.style.display = 'none';
+            return;
+        }
+
+        wrap.style.display = 'block';
+        let html = '';
+
+        clientRules.forEach(r => {
+            let desc = '';
+            if (r.type === 'upgrade') desc = `Наберите заказ на сумму от ${fmt(r.params.gap)} — и статус «${r.params.target_tier}» (${r.params.target_pct}%) включится авансом уже в этом заказе!`;
+            else if (r.type === 'sleep') desc = `Для вашей компании минимальная сумма оптового заказа временно снижена со 100 000 ₽ до ${fmt(r.params.min_order)}.`;
+            else if (r.type === 'deposit') desc = `При фиксации цены депозитом ваша дополнительная скидка составит +${r.params.deposit_pct}% вместо стандартных +2%.`;
+            else if (r.type === 'cross') {
+                const sku = prodById(r.params.sku);
+                desc = `Спеццена −${r.params.pct}% на первую коробку «${sku ? sku.name : 'SKU ' + r.params.sku}». Поможет собрать микс из 3 категорий (+2%).`;
+            }
+            html += `<div class="promo-offer-card client-offer">
+                <div class="promo-offer-head"><span class="promo-offer-tag">Персональное предложение</span></div>
+                <div class="promo-offer-title">${r.name || 'Персональный бонус'}</div>
+                <div class="promo-offer-desc">${desc}</div>
+            </div>`;
+        });
+
+        prodRules.forEach(r => {
+            let desc = '';
+            if (r.rule_type === 'novelty') {
+                const sku = prodById(r.params.sku);
+                desc = `Скидка ${r.params.pct}% на первые ${r.params.quota} кор. «${sku ? sku.name : ''}». Позиция подсвечена в прайсе.`;
+            } else if (r.rule_type === 'loco') {
+                const hit = prodById(r.params.hit), tr = prodById(r.params.trailer);
+                desc = `Добавьте в корзину «${hit ? hit.name.split(',')[0] : ''}» и получите −${r.params.pct}% на «${tr ? tr.name.split(',')[0] : ''}».`;
+            } else if (r.rule_type === 'steps') {
+                const sku = prodById(r.params.sku);
+                const st = (r.params.steps || []).map(s => `от ${s.q} кор. — ${s.p}%`).join('; ');
+                desc = `Прогрессивная скидка на «${sku ? sku.name.split(',')[0] : ''}»: ${st}.`;
+            } else if (r.rule_type === 'bundle') {
+                desc = `Соберите комплект из 3 акционных позиций в одном заказе и получите пакетную скидку ${r.params.pct}%.`;
+            }
+            html += `<div class="promo-offer-card">
+                <div class="promo-offer-head"><span class="promo-offer-tag">Акция спринта</span></div>
+                <div class="promo-offer-title">${r.name || 'Товарная акция'}</div>
+                <div class="promo-offer-desc">${desc}</div>
+            </div>`;
+        });
+
+        grid.innerHTML = html;
+    }
+
+    function renderAll() {
+        renderPromoBanners();
+        const pricing = evaluateOrderPricing();
+        renderTable(pricing);
+        recalculate(pricing);
+    }
+
+    function renderTable(pricing) {
+        if (!pricing) pricing = evaluateOrderPricing();
+        const tbody = document.getElementById('productTable');
+        const cat = document.getElementById('categoryFilter').value;
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const promoOnly = document.getElementById('promoOnlyFilter').checked;
+        const withVat = document.getElementById('vatToggle').checked;
+
+        let totalPromoSkus = 0;
+        products.forEach(p => { if (getProductPromosForSku(p.id).length > 0) totalPromoSkus++; });
+        const promoCntEl = document.getElementById('promoSkuCount');
+        if (promoCntEl) promoCntEl.textContent = totalPromoSkus;
+
+        tbody.innerHTML = '';
+
+        products.forEach(p => {
+            const promoBadges = getProductPromosForSku(p.id);
+            const hasPromo = promoBadges.length > 0;
+
+            if (promoOnly && !hasPromo) return;
+            if (cat !== 'all' && p.cat !== cat) return;
+            if (query && !p.name.toLowerCase().includes(query) && !p.cat.toLowerCase().includes(query)) return;
+
+            const basePrice = withVat ? p.vat : p.noVat;
+            const qty = cart[p.id] || 0;
+            const lineInfo = pricing.lineDetails[p.id];
+            const savedImg = productImages[p.id];
+            const fallbackIcon = categoryIcons[p.cat] || '📦';
+
+            const thumbHtml = savedImg
+                ? `<img src="${savedImg}" alt="${p.name}">`
+                : `<span class="prod-placeholder">${fallbackIcon}</span>`;
+
+            let pillsHtml = '';
+            if (hasPromo) {
+                pillsHtml = '<div class="promo-pills">' + promoBadges.map(b => {
+                    const isApplied = lineInfo && lineInfo.appliedLabels.length > 0;
+                    const cls = isApplied ? 'promo-pill active-applied' : (b.personal ? 'promo-pill personal' : 'promo-pill');
+                    return `<span class="${cls}">${isApplied ? '✓ ' : ''}${b.label}</span>`;
+                }).join('') + '</div>';
+            }
+
+            let priceHtml = `<strong>${basePrice.toLocaleString('ru-RU')} ₽</strong>`;
+            if (qty > 0 && lineInfo && lineInfo.effUnitPrice < basePrice) {
+                priceHtml = `
+                    <span class="price-old">${basePrice.toLocaleString('ru-RU')} ₽</span>
+                    <span class="price-promo">${lineInfo.effUnitPrice.toLocaleString('ru-RU')} ₽</span>
+                    <span class="price-hint-badge">−${lineInfo.effPct}%</span>
+                `;
+            } else if (hasPromo) {
+                const maxPromoPct = Math.max(...promoBadges.map(b => Number(b.rule.params.pct || (b.rule.params.steps && b.rule.params.steps[0] ? b.rule.params.steps[0].p : 0))));
+                if (maxPromoPct > 0) {
+                    const estPrice = Math.round(basePrice * (1 - maxPromoPct / 100));
+                    priceHtml = `
+                        <strong>${basePrice.toLocaleString('ru-RU')} ₽</strong>
+                        <div><span class="price-hint-badge">по акции от ${estPrice.toLocaleString('ru-RU')} ₽</span></div>
+                    `;
+                }
+            }
+
+            let boxHintHtml = '';
+            if (qty > 0) {
+                const boxes = Math.floor(qty / p.pack);
+                const rem = qty % p.pack;
+                if (rem === 0) {
+                    boxHintHtml = `<div class="box-status-mini box-ok">✓ ${boxes} кор. (кратно)</div>`;
+                } else {
+                    const need = p.pack - rem;
+                    boxHintHtml = `<div class="box-status-mini box-warn">+${need} ед. до целой кор.</div>`;
+                }
+            }
+
+            const tr = document.createElement('tr');
+            if (hasPromo) tr.className = 'promo-row';
+            tr.innerHTML = `
+                <td>
+                    <div class="prod-thumb-wrap" onclick="openPhotoPicker(${p.id})" title="Нажмите, чтобы загрузить или выбрать фото из прайса">
+                        ${thumbHtml}
+                        <div class="thumb-edit-badge">Изменить</div>
+                    </div>
+                </td>
+                <td>
+                    <strong>${p.name}</strong><br>
+                    <span class="cat-tag">${p.cat}</span>
+                    ${pillsHtml}
+                </td>
+                <td>${p.weight}</td>
+                <td>${p.pack}</td>
+                <td>${priceHtml}</td>
+                <td>
+                    <div class="qty-controls">
+                        <input type="number" min="0" value="${qty}" class="qty-input" onchange="setQty(${p.id}, this.value)">
+                        <button type="button" class="btn-box" onclick="addBox(${p.id}, ${p.pack})" title="Добавить коробку/упаковку">+${p.pack}</button>
+                    </div>
+                    ${boxHintHtml}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function recalculate(pricing) {
+        if (!pricing) pricing = evaluateOrderPricing();
+
+        const tierBadgeEl = document.getElementById('uiTierBadge');
+        tierBadgeEl.textContent = `${pricing.effTierName} (скидка ${pricing.tierPct}%)`;
+        tierBadgeEl.classList.toggle('upgraded', pricing.isAdvanceUpgraded);
+
+        document.getElementById('uiMinOrderLabel').textContent = fmt(pricing.minOrder);
+        document.getElementById('depositCheckText').textContent = `Фиксация цены депозитом (+${pricing.depositBonusPct}% скидка)`;
+
+        document.getElementById('sumPositions').textContent = pricing.positions;
+        document.getElementById('sumBase').textContent = fmt(pricing.baseSum);
+
+        document.getElementById('bTierLabel').textContent = pricing.isAdvanceUpgraded ? 'Статус (АВАНСОМ):' : 'Статус контрагента:';
+        updateBonusRow('bTier', 'bTierVal', pricing.tierPct);
+        updateBonusRow('bMix', 'bMixVal', pricing.mixPct);
+        updateBonusRow('bBox', 'bBoxVal', pricing.boxPct);
+        updateBonusRow('bDeposit', 'bDepositVal', pricing.depPct);
+
+        const extraRow = document.getElementById('bPromoExtra');
+        if (pricing.promoExtraSavings > 0) {
+            extraRow.style.display = 'flex';
+            extraRow.classList.add('active');
+            document.getElementById('bPromoExtraVal').textContent = `−${fmt(pricing.promoExtraSavings)}`;
+        } else {
+            extraRow.style.display = 'none';
+        }
+
+        document.getElementById('totalDiscountPct').textContent = pricing.totalDiscountPct;
+        document.getElementById('totalDiscountRub').textContent = '-' + fmt(pricing.totalDiscountRub);
+        document.getElementById('sumFinal').textContent = fmt(pricing.finalSum);
+
+        const statusEl = document.getElementById('orderStatus');
+        const btnSpec = document.getElementById('submitOrderBtn');
+        const btnEmail = document.getElementById('sendEmailBtn');
+
+        if (pricing.finalSum < pricing.minOrder) {
+            const left = pricing.minOrder - pricing.finalSum;
+            statusEl.className = 'status-box status-warn';
+            statusEl.innerHTML = `До минимального оптового заказа (${fmt(pricing.minOrder)} с учётом скидки) не хватает <strong>${fmt(left)}</strong>.`;
+            btnSpec.disabled = true;
+            btnEmail.disabled = true;
+        } else {
+            statusEl.className = 'status-box status-ok';
+            statusEl.innerHTML = `Минимальный объем выполнен! Итоговая выгода: <strong>${fmt(pricing.totalDiscountRub)} (${pricing.totalDiscountPct}%)</strong>.`;
+            btnSpec.disabled = false;
+            btnEmail.disabled = false;
+        }
+    }
+
+    function updateBonusRow(rowId, valId, pct) {
+        const row = document.getElementById(rowId);
+        const val = document.getElementById(valId);
+        val.textContent = pct > 0 ? `+${pct}%` : '0%';
+        if (pct > 0) row.classList.add('active');
+        else row.classList.remove('active');
+    }
+
+    /* ============ АВТОРИЗАЦИЯ И КОРЗИНА ============ */
+    function syncCustomFields() {
+        const val = document.getElementById('partnerSelect').value;
+        document.getElementById('customPartnerFields').style.display = (val === 'custom') ? 'block' : 'none';
+    }
+
+    function getTierInfo(avg) {
+        let matched = TIERS[0];
+        for (const t of TIERS) {
+            if (avg >= t.min) matched = t;
+        }
+        return {
+            tierName: matched.name,
+            tierPct: matched.pct,
+            terms: matched.terms
+        };
+    }
+
+    function authenticate(pass) {
+        const cleanPass = String(pass || '').trim().toUpperCase();
+        const validPasswords = ['IKRA2017', '2026', 'OKHOTOMORYE', 'ОХОТОМОРЬЕ'];
+        if (!validPasswords.includes(cleanPass)) {
+            document.getElementById('loginError').style.display = 'block';
+            return false;
+        }
+        document.getElementById('loginError').style.display = 'none';
+
+        const sel = document.getElementById('partnerSelect').value;
+        let name = '';
+        let inn = '';
+        let avg = 0;
+
+        if (sel === 'custom') {
+            name = document.getElementById('customCompany').value.trim() || 'Контрагент (по ИНН)';
+            inn = document.getElementById('customInn').value.trim() || '0000000000';
+            avg = parseFloat(document.getElementById('customAvg').value) || 0;
+        } else {
+            name = partners[sel].name;
+            inn = partners[sel].inn;
+            avg = partners[sel].avg2m;
+        }
+
+        const tier = getTierInfo(avg);
+        currentPartner = { inn, name, avg2m: avg, ...tier };
+
+        document.getElementById('uiCompany').textContent = currentPartner.name;
+        document.getElementById('uiInnLabel').textContent = 'ИНН: ' + currentPartner.inn;
+        document.getElementById('uiAvgTurnover').textContent = fmt(currentPartner.avg2m);
+        document.getElementById('uiTierBadge').textContent = `${currentPartner.tierName} (скидка ${currentPartner.tierPct}%)`;
+        document.getElementById('uiPaymentTerms').textContent = currentPartner.terms;
+
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('appContainer').style.display = 'block';
+
+        syncCategoryFilterOptions();
+        syncFromPlannerStorage(false);
+        return true;
+    }
+
+    function handleLogin(e) {
+        if (e) e.preventDefault();
+        authenticate(document.getElementById('passwordInput').value);
+    }
+
+    function fillAndLogin() {
+        document.getElementById('passwordInput').value = 'IKRA2017';
+        authenticate('IKRA2017');
+    }
+
+    function logout() {
+        document.getElementById('appContainer').style.display = 'none';
+        document.getElementById('loginOverlay').style.display = 'flex';
+    }
+
+    function setQty(id, val) {
+        const n = parseInt(val, 10) || 0;
+        if (n <= 0) delete cart[id];
+        else cart[id] = n;
+        renderAll();
+    }
+
+    function addBox(id, pack) {
+        cart[id] = (cart[id] || 0) + pack;
+        renderAll();
+    }
+
+    function clearCart() {
+        cart = {};
+        renderAll();
+    }
+
+    /* ============ СПЕЦИФИКАЦИЯ И ОТПРАВКА ============ */
+    function generateSpecText() {
+        const withVat = document.getElementById('vatToggle').checked;
+        const pricing = evaluateOrderPricing();
+        let lines = [];
+        lines.push('СПЕЦИФИКАЦИЯ ОПТОВОГО ЗАКАЗА — ООО «ОХОТОМОРЬЕ»');
+        lines.push('Контрагент: ' + currentPartner.name + ' (ИНН ' + currentPartner.inn + ')');
+        lines.push('Статус: ' + pricing.effTierName + ' (' + pricing.tierPct + '%)');
+        lines.push('Условия: ' + currentPartner.terms);
+        lines.push('Налогообложение: ' + (withVat ? 'Цены с учетом НДС' : 'Цены без НДС'));
+        lines.push('------------------------------------------------------------');
+
+        let idx = 1;
+        for (const [idStr, qty] of Object.entries(cart)) {
+            const p = prodById(idStr);
+            if (p && qty > 0) {
+                const d = pricing.lineDetails[p.id];
+                const promoMark = d.appliedLabels.length ? ` [${d.appliedLabels.join(', ')}]` : '';
+                lines.push(`${idx}. ${p.name} (${p.weight}) | ${qty} ед. x ${d.effUnitPrice} ₽ = ${d.lineFinal.toLocaleString('ru-RU')} ₽${promoMark}`);
+                idx++;
+            }
+        }
+
+        lines.push('------------------------------------------------------------');
+        lines.push('Сумма по прайсу: ' + fmt(pricing.baseSum));
+        lines.push(`Итоговая скидка (${pricing.totalDiscountPct}%): -${fmt(pricing.totalDiscountRub)}`);
+        lines.push('ИТОГО К ОПЛАТЕ: ' + fmt(pricing.finalSum));
+
+        return lines.join('\n');
+    }
+
+    function openSpecModal() {
+        document.getElementById('specText').textContent = generateSpecText();
+        document.getElementById('specModal').style.display = 'flex';
+    }
+
+    function closeSpecModal() {
+        document.getElementById('specModal').style.display = 'none';
+    }
+
+    function copySpec() {
+        const text = document.getElementById('specText').textContent;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Текст спецификации скопирован в буфер обмена!');
+    }
+
+    function sendOrderEmail() {
+        const specText = generateSpecText();
+        const finalSum = document.getElementById('sumFinal').textContent;
+        const subject = `Оптовый заказ от ${currentPartner.name} (ИНН ${currentPartner.inn}) на сумму ${finalSum}`;
+        const mailtoLink = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(specText)}`;
+        window.location.href = mailtoLink;
+    }
+
+    /* ============ УПРАВЛЕНИЕ ФОТО И ПАРСИНГ PDF ============ */
+    function saveProductImages() {
+        try {
+            localStorage.setItem(STORAGE_KEY_IMAGES, JSON.stringify(productImages));
+        } catch (e) {
+            showToast('Внимание: превышен лимит памяти браузера для сохранения фото.');
+        }
+    }
+
+    function togglePhotoMode() {
+        const bar = document.getElementById('photoAdminBar');
+        const btn = document.getElementById('togglePhotoModeBtn');
+        const isOpen = bar.style.display === 'flex';
+        bar.style.display = isOpen ? 'none' : 'flex';
+        btn.classList.toggle('active', !isOpen);
+        document.body.classList.toggle('edit-photos-mode', !isOpen);
+    }
+
+    function openPhotoPicker(productId) {
+        editingProductId = productId;
+        const prod = prodById(productId);
+        document.getElementById('pickerProductTitle').textContent = prod ? prod.name : 'Фото товара';
+        renderPdfGallery();
+        document.getElementById('photoPickerModal').style.display = 'flex';
+    }
+
+    function closePhotoPicker() {
+        document.getElementById('photoPickerModal').style.display = 'none';
+        editingProductId = null;
+    }
+
+    function handleSingleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file || !editingProductId) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const maxDim = 220;
+                const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                productImages[editingProductId] = canvas.toDataURL('image/jpeg', 0.85);
+                saveProductImages();
+                renderTable();
+                closePhotoPicker();
+                showToast('Фото товара сохранено!');
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+    }
+
+    function removeProductImage() {
+        if (!editingProductId) return;
+        delete productImages[editingProductId];
+        saveProductImages();
+        renderTable();
+        closePhotoPicker();
+        showToast('Фото товара удалено.');
+    }
+
+    function resetAllImages() {
+        productImages = {};
+        saveProductImages();
+        renderTable();
+        showToast('Все привязанные фотографии сброшены.');
+    }
+
+    async function handlePdfUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (!window.pdfjsLib) {
+            showToast('Библиотека PDF.js не загружена.');
+            return;
+        }
+
+        showToast('Анализирую PDF-прайс и извлекаю картинки...');
+        pdfExtractedImages = [];
+
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const ops = await page.getOperatorList();
+
+                for (let i = 0; i < ops.fnArray.length; i++) {
+                    const fn = ops.fnArray[i];
+                    if (fn === pdfjsLib.OPS.paintImageXObject || fn === pdfjsLib.OPS.paintJpegXObject) {
+                        const imgName = ops.argsArray[i][0];
+                        try {
+                            const imgObj = await new Promise((resolve) => {
+                                page.objs.get(imgName, (obj) => resolve(obj));
+                            });
+                            if (imgObj && imgObj.width >= 35 && imgObj.height >= 35 && imgObj.width < 1200) {
+                                const dataUrl = imageObjectToDataUrl(imgObj);
+                                if (dataUrl && !pdfExtractedImages.some(item => item.dataUrl === dataUrl)) {
+                                    pdfExtractedImages.push({ page: pageNum, dataUrl });
+                                }
+                            }
+                        } catch (err) {}
+                    }
+                }
+            }
+
+            if (pdfExtractedImages.length === 0) {
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const cropX = Math.round(viewport.width * 0.66);
+                    const cropW = Math.round(viewport.width * 0.16);
+                    const rowH = Math.round(viewport.height / 18);
+                    for (let y = Math.round(viewport.height * 0.14); y < viewport.height * 0.92; y += rowH) {
+                        const sliceCanvas = document.createElement('canvas');
+                        sliceCanvas.width = cropW;
+                        sliceCanvas.height = rowH;
+                        sliceCanvas.getContext('2d').drawImage(canvas, cropX, y, cropW, rowH, 0, 0, cropW, rowH);
+                        pdfExtractedImages.push({
+                            page: pageNum,
+                            dataUrl: sliceCanvas.toDataURL('image/jpeg', 0.82)
+                        });
+                    }
+                }
+            }
+
+            showToast(`Найдено ${pdfExtractedImages.length} изображений в PDF!`);
+            renderPdfGallery();
+            closePriceUploadModal();
+
+            if (!editingProductId && products.length > 0) {
+                openPhotoPicker(products[0].id);
+            }
+        } catch (err) {
+            showToast('Не удалось обработать PDF-файл: ' + err.message);
+        }
+        event.target.value = '';
+    }
+
+    function imageObjectToDataUrl(imgObj) {
+        const canvas = document.createElement('canvas');
+        canvas.width = imgObj.width;
+        canvas.height = imgObj.height;
+        const ctx = canvas.getContext('2d');
+
+        if (imgObj.bitmap) {
+            ctx.drawImage(imgObj.bitmap, 0, 0);
+            return canvas.toDataURL('image/jpeg', 0.85);
+        }
+
+        if (imgObj.data) {
+            const imgData = ctx.createImageData(imgObj.width, imgObj.height);
+            const src = imgObj.data;
+            const dst = imgData.data;
+
+            if (src.length === imgObj.width * imgObj.height * 4) {
+                dst.set(src);
+            } else if (src.length === imgObj.width * imgObj.height * 3) {
+                for (let s = 0, d = 0; s < src.length; s += 3, d += 4) {
+                    dst[d] = src[s];
+                    dst[d + 1] = src[s + 1];
+                    dst[d + 2] = src[s + 2];
+                    dst[d + 3] = 255;
+                }
+            } else {
+                return null;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return canvas.toDataURL('image/jpeg', 0.85);
+        }
+        return null;
+    }
+
+    function renderPdfGallery() {
+        const container = document.getElementById('pdfExtractedGallery');
+        if (pdfExtractedImages.length === 0) return;
+
+        container.innerHTML = '';
+        pdfExtractedImages.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'pdf-img-card';
+            card.innerHTML = `
+                <img src="${item.dataUrl}" alt="Фото ${index + 1}">
+                <span>Стр. ${item.page} • #${index + 1}</span>
+            `;
+            card.onclick = () => {
+                if (editingProductId) {
+                    productImages[editingProductId] = item.dataUrl;
+                    saveProductImages();
+                    renderTable();
+                    closePhotoPicker();
+                    showToast('Изображение из PDF привязано к товару!');
+                }
+            };
+            container.appendChild(card);
+        });
+    }
+</script>
+
+<!-- AI Studio Widget -->
+<script
+  src="https://widget.aistudio.yandexcloud.net/scripts/widget-loader.js?channel-id=aacd7bfhkgd92t54e4dc"
+  async
+></script>
+</body>
+</html>
